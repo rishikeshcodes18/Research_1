@@ -1,0 +1,133 @@
+# WSN Sim settings. "First guess" marks values that are meant to be tuned or changed later.
+
+# Table 3 of Maurya and Jain (2016). Never tune or edit this section.
+paper:
+  packet_bits: 4000
+  e_elec: 50.0e-9
+  e_fs: 10.0e-12
+  e_amp: 0.0013e-12
+  e_da: 5.0e-9
+  battery_joules: [0.3, 0.6, 0.9]
+  nodes_per_region: [10, 10, 10, 10, 6, 6, 6, 6, 36]
+  rigid_temperature: 35.0
+  rigid_moisture: 30.0
+  rigid_humidity: 30.0
+  mild_limits: [4.0, 10.0, 10.0]
+  timer_rounds: 5
+  outer_heads: {near_max: 40.0, far_min: 55.0, low_max: 0.24, high_min: 0.42}
+  middle_heads: {near_max: 22.5, far_min: 32.5, low_max: 0.36, high_min: 0.63}
+  reported: {first_dead: 1408, half_dead: 3211, all_dead: 7878, packets_to_bs: 63090}
+
+network:
+  match_field: {side: 100.0, node_multiplier: 1, max_rounds: 16000}
+  main_field: {side: 200.0, node_multiplier: 4, max_rounds: 60000}
+  sensing_range: [5.0, 15.0, 20.0]  # first guess
+  coverage_grid: 50
+  covered_share: 0.90
+
+field:
+  source: stand_in  # stand_in or friend
+  generator_path: ../field/generator.py
+  # These six come from `baseline --tune` on the match seeds (M1.7).
+  base_temperature: 28.561905016586202
+  daily_swing: 5.29198646522959
+  irrigation_level: 18.701463415805108
+  region_temperature_spread: 4.730959633571148
+  irrigation_spread: 0.02705553562601494
+  sensor_noise: 0.8952648196367585
+  # Fixed parts of the stand-in weather. First guesses.
+  rounds_per_day: 96
+  swing_zero_round: 36
+  day_drift_keep: 0.7
+  day_drift_spread: 2.0
+  humidity_at_28_degrees: 65.0
+  humidity_per_degree: 2.2
+  humidity_keep: 0.97
+  humidity_spread: 3.0
+  start_moisture: [45.0, 70.0]
+  drying_base: 0.05
+  drying_heat: 0.02
+  drying_heat_from: 25.0
+  drying_heat_degrees: 10.0
+  drying_speed_spread: 0.3
+  irrigation_rise: 37.0
+  irrigation_rounds: 8
+  irrigation_level_range: [3.0, 29.5]
+  node_offset_spread: [1.0, 3.0, 1.5]
+  noise_base: [0.5, 1.5, 1.5]
+
+# First guesses.
+scenarios:
+  good: {bad_share: 0.0, bad_factor: 1.0}
+  some_noisy: {bad_share: 0.3, bad_factor: 3.0}
+  many_noisy: {bad_share: 0.5, bad_factor: 4.0}
+  few_very_noisy: {bad_share: 0.3, bad_factor: 6.0}
+
+sending:
+  reading_memory: 32
+  noise_warmup_rounds: 200
+  noise_weight: 0.005
+  # First guesses. Tuning replaces them.
+  plain: {mild_limits: [3.7, 15.4, 11.1], timer_rounds: 65, window: 4}
+  hesitant: {mild_limits: [4.3, 13.5, 12.6], timer_rounds: 86, noise_factor: 0.67, max_window: 10}
+
+engine:
+  block_rounds: 500
+  plugin_path: ../field/routers.py
+
+routing:
+  leach_head_share: 0.05  # first guess
+  deec_head_share: 0.05  # first guess
+
+limits:
+  caught_share: 0.95
+  caught_within_rounds: 4
+  normal_rounds_before_event: 8
+  max_error: [2.0, 5.0, 5.0]
+  tuning_caught_share: 0.96  # first guess
+  tuning_max_error: [1.9, 4.75, 4.75]  # first guess
+
+seeds:
+  match: {first: 1, count: 20}
+  tuning: {first: 101, count: 4}
+  test: {first: 1001, count: 20}
+  check: {first: 2001, count: 40}
+
+match_baseline:
+  trials: 1000
+  sampler_seed: 7
+  tolerance: 0.10
+  ranges:
+    base_temperature: [26.0, 35.0]
+    daily_swing: [4.0, 9.0]
+    irrigation_level: [12.0, 29.0]
+    region_temperature_spread: [0.0, 5.0]
+    irrigation_spread: [0.0, 8.0]
+    sensor_noise: [0.5, 2.0]
+
+tuning:
+  processes: 12
+  compare_trials: 300  # first guess
+  sampler_seed: 7
+  ranges:
+    mild_temperature: [1.5, 7.5]
+    mild_moisture: [3.0, 18.0]
+    mild_humidity: [3.0, 23.0]
+    timer_rounds: [5, 95]
+    window: [1, 16]
+    noise_factor: [0.1, 2.6]
+    max_window: [1, 25]
+  # First guesses.
+  ga:
+    population: 40
+    generations: 40
+    tournament: 3
+    crossover_chance: 0.7
+    mutation_chance: 0.3
+    mutation_step: 0.1
+    kept_best: 2
+    seed: 11
+
+output:
+  results_folder: results
+  reports_folder: docs/reports
