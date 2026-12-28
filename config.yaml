@@ -27,7 +27,7 @@ network:
 
 field:
   source: stand_in  # stand_in or friend
-  generator_path: ../field/generator.py
+  generator_path: field/generator.py
   # These six come from `baseline --tune` on the match seeds (M1.7).
   base_temperature: 28.561905016586202
   daily_swing: 5.29198646522959
@@ -73,7 +73,7 @@ sending:
 
 engine:
   block_rounds: 500
-  plugin_path: ../field/routers.py
+  plugin_path: field/routers.py
 
 routing:
   leach_head_share: 0.05  # first guess
