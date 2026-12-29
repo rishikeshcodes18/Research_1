@@ -44,8 +44,8 @@ def test_bad_config_names_the_key(
 
 
 def test_touching_seed_lists_are_allowed(tmp_path: Path) -> None:
-    path = write_changed(tmp_path, lambda data: data["seeds"]["test"].update(first=105))
-    assert load_settings(path).seeds.test.first == 105
+    path = write_changed(tmp_path, lambda data: data["seeds"]["test"].update(first=113))
+    assert load_settings(path).seeds.test.first == 113
 
 
 @pytest.mark.parametrize("text", [None, "paper: [", ""])

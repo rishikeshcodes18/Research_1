@@ -54,11 +54,12 @@ Prepare before M1.7: the friend's `make_field` in ../field/generator.py, in the 
 
 | ID | Module | Files | Needs | Check | Size | Status |
 |---|---|---|---|---|---|---|
-| M2.1 | Routing switch and plug-in template | wsnsim/routing.py, wsnsim/plugin_template.py, wsnsim/engine.py | M1.7 | With the paper's sending rule and always forwarding, averaged over the 20 test seeds: the direct router covers the match field for more rounds than the regions router, and the main field for fewer. | M | todo |
-| M2.2 | Plain sending rule | wsnsim/sending.py | M2.1 | With the paper's settings it makes the same decision as the paper's rule for every node and round. A limit that stays crossed is sent once. | S | todo |
-| M2.3 | Hesitant sending rule | wsnsim/hesitation.py, wsnsim/sending.py | M2.2 | With the noise estimate forced to 0 it makes the same decision as the plain rule with window 1, for every node and round. A sensor with 6 times the noise gets a longer window than a good one. | M | todo |
-| M2.4 | Parallel runs | wsnsim/experiments.py | M2.3 | The same list of runs gives identical rows in runs.csv with 1 process and with 8. | M | todo |
-| M2.5 | Hesitation check | wsnsim/tune_rules.py, wsnsim/compare_rules.py, wsnsim/cli.py | M2.4 | docs/reports/hesitation_check.md compares both rules, tuned with the same number of trials, and the paper's protocol on the 20 test seeds in all four scenarios. | M | todo |
+| M2.1 | Routing switch and plug-in template | wsnsim/routing.py, wsnsim/plugin_template.py, wsnsim/engine.py | M1.7 | With the paper's sending rule and always forwarding, averaged over the 20 test seeds: the direct router covers the match field for more rounds than the regions router, and the main field for fewer. | M | done |
+| M2.2 | Plain sending rule | wsnsim/sending.py | M2.1 | With the paper's settings it makes the same decision as the paper's rule for every node and round. A limit that stays crossed is sent once. | S | done |
+| M2.3 | Hesitant sending rule | wsnsim/hesitation.py, wsnsim/sending.py, wsnsim/engine.py | M2.2 | With the noise estimate forced to 0 it makes the same decision as the plain rule with window 1, for every node and round. A sensor with 6 times the noise gets a longer window than a good one. `run_blocks` takes the sending rule as an argument, and a short run works with the paper's, plain and hesitant rules. | M | done |
+| M2.4 | Parallel runs | wsnsim/experiments.py | M2.3 | The same list of runs gives identical rows in runs.csv with 1 process and with 8. | M | done |
+| M2.5 | Hesitation check | wsnsim/tune_rules.py, wsnsim/compare_rules.py, wsnsim/cli.py | M2.4 | docs/reports/hesitation_check.md compares both rules, tuned with the same number of trials, and the paper's protocol on the 20 test seeds in all four scenarios. | M | done |
+| M2.6 | Algorithm menu | wsnsim/menu.py, wsnsim/cli.py | M2.1 | `python -m wsnsim.cli menu` runs regions, direct, leach or deec alone, or all four one by one, and prints one results table. All four use the same seeds. An invalid choice asks again. 0 exits. | S | done |
 
 Done when: `python -m wsnsim.cli compare` rebuilds docs/reports/hesitation_check.md, whatever the result says about hesitation.
 Demo: how long the main field stays covered under the paper's, the plain and the hesitant rule.
@@ -69,9 +70,9 @@ Prepare before M3.1: show docs/reports/hesitation_check.md to the professor and 
 
 | ID | Module | Files | Needs | Check | Size | Status |
 |---|---|---|---|---|---|---|
-| M3.1 | GA tuner | wsnsim/ga.py, wsnsim/cli.py | M2.5 | The best score never drops between generations. A setting that breaks a limit never beats one that holds them all. The same GA seed gives the same winner. | L | todo |
-| M3.2 | Final runs | wsnsim/final_runs.py, wsnsim/cli.py | M3.1 | runs.csv holds all 20 test seeds for every row of the final table in both scenarios, or the command names the rows that wait for the friend's routers. | M | todo |
-| M3.3 | Export for heat maps and tables | wsnsim/export.py, wsnsim/cli.py | M3.2 | Starting from an empty results folder, `python -m wsnsim.cli final` rebuilds docs/reports/final_tables.md and every heat map file. | S | todo |
+| M3.1 | GA tuner | wsnsim/ga.py, wsnsim/cli.py | M2.5 | The best score never drops between generations. A setting that breaks a limit never beats one that holds them all. The same GA seed gives the same winner. | L | done |
+| M3.2 | Final runs | wsnsim/final_runs.py, wsnsim/cli.py | M3.1 | runs.csv holds all 20 test seeds for every row of the final table in both scenarios, or the command names the rows that wait for the friend's routers. | M | done |
+| M3.3 | Export for heat maps and tables | wsnsim/export.py, wsnsim/cli.py | M3.2 | Starting from an empty results folder, `python -m wsnsim.cli final` rebuilds docs/reports/final_tables.md and every heat map file. | S | done |
 
 Done when: one command rebuilds every final table, and the report says for each row whether all limits hold on the test seeds.
 Demo: the final table, and one heat map made from an exported file.
@@ -80,4 +81,4 @@ Prepare before M3.2: the friend's `leach_router` and `deec_router` in ../field/r
 
 ---
 
-15 modules. Rough guess for all of them: 14 to 27 hours of building and 1.2 to 2.8 million tokens, reviews included.
+16 modules. Rough guess for all of them: 14 to 27 hours of building and 1.2 to 2.8 million tokens, reviews included.

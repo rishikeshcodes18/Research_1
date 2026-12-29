@@ -52,7 +52,8 @@ def write_runs(results_folder: Path, experiment: str, rows: Sequence[RunRow]) ->
 
 
 def write_nodes(results_folder: Path, row: RunRow, nodes: Nodes, measured: Measured) -> Path:
-    name = f"nodes_{row.router}_{row.sending_rule}_{row.scenario}_{row.seed}.npz"
+    parts = (row.router, row.sending_rule, row.forwarding, row.scenario, row.seed)
+    name = f"nodes_{'_'.join(map(str, parts))}.npz"
     path = experiment_folder(results_folder, row.experiment) / name
     np.savez(
         path,

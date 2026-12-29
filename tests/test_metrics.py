@@ -11,6 +11,7 @@ from wsnsim.metrics import Measured, covered_rounds, measure_run
 from wsnsim.network import Nodes
 from wsnsim.results import RunRow, write_nodes, write_runs
 from wsnsim.routing import regions_router, regions_router_settings
+from wsnsim.sending import paper_rule
 from wsnsim.settings import FieldSize, load_settings
 
 SETTINGS = load_settings(Path(__file__).parents[1] / "config.yaml")
@@ -171,6 +172,7 @@ def test_run_with_no_events_and_no_deaths() -> None:
         FieldSize(side=100.0, node_multiplier=1, max_rounds=7),
         nodes,
         field,
+        paper_rule(PAPER),
         regions_router,
         regions_router_settings(PAPER, 100.0),
         False,
@@ -219,7 +221,7 @@ def test_saved_files_hold_the_row_and_the_nodes(tmp_path: Path) -> None:
     assert saved[0]["covered_rounds"] == "14"
     assert saved[0]["type_all_dead_1"] == "14"
     path = write_nodes(tmp_path, row, hand_nodes(), measured)
-    assert path == tmp_path / "trial" / "nodes_regions_paper_good_5.npz"
+    assert path == tmp_path / "trial" / "nodes_regions_paper_own_trigger_good_5.npz"
     with np.load(path) as nodes_file:
         assert sorted(nodes_file.files) == [
             "cell_end",

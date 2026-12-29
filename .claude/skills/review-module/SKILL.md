@@ -45,4 +45,9 @@ Verdict: PASS
 
    Write `Verdict: PASS` only when there is no must-fix finding and the test passes. Otherwise write `Verdict: CHANGES`. Keep the Reviewer and Verdict lines as plain text, exactly as shown. The review gate hook reads them.
 8. Set the status in docs/MILESTONES.md: `done` for PASS, `changes` for CHANGES.
+   For PASS, also update docs/reports/report.md in the same run, whether the review came from /build-module or by hand:
+   - Add the module's results with every metric it produced. Copy numbers from real runs only. If a result replaces an older one, correct the old section and say what changed.
+   - Add the issues found while building it, including failed review rounds, and how each was fixed.
+   - Update the open problems, the claims, the next steps and the module range at the top. Remove problems that are now fixed.
+   - A module without results or issues still gets one line that says so.
 9. Report the verdict and the must-fix list. Next step for PASS: "Run /clear, then /build-module for the next module." Next step for CHANGES: "Run /clear, then /build-module <ID> to fix."

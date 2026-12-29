@@ -2,7 +2,7 @@
 
 PASS: all four medians on the 20 match seeds must be within 10% of the paper. The 40 check seeds were not used to choose any value.
 
-Weather source: stand_in. Scenario: good.
+Weather source: friend. Scenario: good.
 
 | Metric | Paper | Match median | Off | Check median | Off | Check range |
 |---|---|---|---|---|---|---|

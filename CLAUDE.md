@@ -10,6 +10,7 @@ m1-40. Modules, checks and status: docs/MILESTONES.md.
 - All code (wsnsim/, tests/, config.yaml) is written by a subagent on Sonnet, also for small fixes outside a module.
 - One module per request: `/build-module <ID>`. Opus spawns the subagent, then reviews the code as soon as it is done.
 - Review found problems: a new subagent fixes them and Opus reviews again. After two CHANGES verdicts in one request, stop and ask.
+- After every PASS, Opus adds the module's results and build issues to docs/reports/report.md.
 - No next module until the review says PASS. `/review-module <ID>` reruns a review by hand.
 - A hook blocks code edits while a module waits for review.
 - Run `/clear` after each module. Close a milestone with `/milestone`.

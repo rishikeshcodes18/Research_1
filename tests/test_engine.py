@@ -7,6 +7,7 @@ from wsnsim.engine import Block, run_blocks
 from wsnsim.field import FieldData, build_field_config, load_field
 from wsnsim.network import Nodes, place_nodes
 from wsnsim.routing import regions_router, regions_router_settings
+from wsnsim.sending import SendRule, hesitant_rule, paper_rule, plain_rule
 from wsnsim.settings import FieldSize, Paper, load_settings
 
 SETTINGS = load_settings(Path(__file__).parents[1] / "config.yaml")
@@ -49,6 +50,7 @@ def run(
     seed: int = 1,
     timer_rng: np.random.Generator | None = None,
     router_rng: np.random.Generator | None = None,
+    rule: SendRule | None = None,
 ) -> list[Block]:
     settings = regions_router_settings(paper, 100.0)
     return list(
@@ -57,6 +59,7 @@ def run(
             size(rounds),
             nodes,
             field,
+            rule or paper_rule(paper),
             regions_router,
             settings,
             forward_always,
@@ -77,6 +80,7 @@ def small_run(
     rounds: int,
     block_rounds: int = 500,
     router_rng: np.random.Generator | None = None,
+    rule: SendRule | None = None,
 ) -> list[Block]:
     config = build_field_config(SETTINGS.field, PAPER, size(rounds), SETTINGS.scenarios.good)
     placement_rng = np.random.default_rng([3, 1])
@@ -90,6 +94,7 @@ def small_run(
         seed=3,
         timer_rng=placement_rng,
         router_rng=router_rng,
+        rule=rule,
     )
 
 
@@ -209,3 +214,19 @@ def test_a_different_router_rng_leaves_the_readings_unchanged() -> None:
     second = small_run(False, 50, router_rng=np.random.default_rng([4, 4]))
     for name in ("sends", "delivered", "record"):
         assert np.array_equal(joined(first, name), joined(second, name))
+
+
+def test_run_blocks_runs_with_the_paper_plain_and_hesitant_rules() -> None:
+    rules = [
+        paper_rule(PAPER),
+        plain_rule(PAPER, SETTINGS.sending),
+        hesitant_rule(PAPER, SETTINGS.sending),
+    ]
+    sends = []
+    for rule in rules:
+        blocks = small_run(True, 300, block_rounds=100, rule=rule)
+        assert joined(blocks, "delivered").any()
+        sends.append(joined(blocks, "sends"))
+        assert len(sends[-1]) == 300
+    assert not np.array_equal(sends[0], sends[1])
+    assert not np.array_equal(sends[1], sends[2])

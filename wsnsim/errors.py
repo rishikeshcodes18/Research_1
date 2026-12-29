@@ -12,3 +12,7 @@ class FieldFormatError(WsnSimError):
 
 class GeneratorError(WsnSimError):
     pass
+
+
+class RouterError(WsnSimError):
+    pass

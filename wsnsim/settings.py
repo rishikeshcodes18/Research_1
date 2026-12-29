@@ -210,18 +210,32 @@ class GeneticAlgorithm(Section):
     generations: PositiveInt
     tournament: PositiveInt
     crossover_chance: Share
+    blend_alpha: NonNegativeFloat
     mutation_chance: Share
     mutation_step: PositiveFloat
-    kept_best: NonNegativeInt
+    kept_best: PositiveInt
     seed: NonNegativeInt
+
+    @model_validator(mode="after")
+    def kept_best_leaves_room_for_children(self) -> Self:
+        if self.kept_best >= self.population:
+            raise ValueError("kept_best must be below population")
+        return self
 
 
 class Tuning(Section):
     processes: PositiveInt
     compare_trials: PositiveInt
+    exchange_after: PositiveInt
     sampler_seed: NonNegativeInt
     ranges: TuningRanges
     ga: GeneticAlgorithm
+
+    @model_validator(mode="after")
+    def exchange_comes_before_the_last_trial(self) -> Self:
+        if self.exchange_after >= self.compare_trials:
+            raise ValueError("exchange_after must be below compare_trials")
+        return self
 
 
 class Output(Section):

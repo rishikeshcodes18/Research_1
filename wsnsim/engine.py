@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from wsnsim.field import FieldData
 from wsnsim.network import Nodes
 from wsnsim.routing import Costs, send_packets, update_record
-from wsnsim.sending import decide_sends, first_packet_rounds, paper_rule
+from wsnsim.sending import SendRule, decide_sends, new_send_memory
 from wsnsim.settings import FieldSize, Paper
 
 
@@ -69,14 +69,14 @@ def start_round(
     work: tuple,
 ) -> None:
     region, offset, noise_spread = nodes[2], nodes[5], nodes[6]
-    alive, last_sent, last_round, record = state[1], state[3], state[4], state[5]
+    alive, last_sent, send_memory, record = state[1], state[3], state[4], state[5]
     truth, noise_draws = inputs[0], inputs[1]
     readings, sends = work[0], work[1]
     make_readings(truth[t], region, offset, noise_spread, noise_draws[t], readings)
     if number == 1:
         last_sent[:] = readings
         record[:] = readings
-    decide_sends(number, readings, alive, rule, last_sent, last_round, sends)
+    decide_sends(number, readings, alive, rule, last_sent, send_memory, sends)
 
 
 @njit(cache=True)
@@ -162,14 +162,14 @@ def new_work(count: int) -> tuple:
     )
 
 
-def new_state(battery: np.ndarray, timer_rounds: int, rng: np.random.Generator) -> tuple:
+def new_state(battery: np.ndarray, rule: SendRule, rng: np.random.Generator) -> tuple:
     count = len(battery)
     return (
         battery.astype(np.float64),
         np.ones(count, dtype=np.bool_),
         np.full(count, -1),
         np.zeros((count, 3)),
-        first_packet_rounds(count, timer_rounds, rng),
+        new_send_memory(count, rule, rng),
         np.zeros((count, 3)),
         np.zeros(count, dtype=np.int64),
     )
@@ -230,6 +230,7 @@ def run_blocks(
     field_size: FieldSize,
     nodes: Nodes,
     field: FieldData,
+    rule: SendRule,
     router: Callable,
     router_settings: np.ndarray,
     forward_always: bool,
@@ -241,8 +242,7 @@ def run_blocks(
     count = len(nodes.region)
     node_arrays = pack_nodes(nodes, field)
     costs = (paper.packet_bits, paper.e_elec, paper.e_fs, paper.e_amp, paper.e_da)
-    rule = paper_rule(paper)
-    state = new_state(nodes.battery, paper.timer_rounds, timer_rng)
+    state = new_state(nodes.battery, rule, timer_rng)
     run_rounds = build_round_loop(router)
     work = new_work(count)
     max_rounds = field_size.max_rounds

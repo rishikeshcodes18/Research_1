@@ -38,8 +38,9 @@ Config: `limits`, `seeds`, `match_baseline`, `tuning`, `scenarios`, `output`. Fi
 
 ## Hesitation check, `compare`
 
-- Main field, regions router, always forwarding.
-- Tune the plain and the hesitant rule with the same number of Optuna trials on the tuning seeds, scenario `some_noisy`.
+- Main field, regions router. Plain and hesitant use always forwarding. The paper's protocol uses own_trigger forwarding.
+- Tune the plain and the hesitant rule with the same number of Optuna trials on the tuning seeds, scenario `some_noisy`. Both searches start from the mild limits and timer of both rules in config.yaml.
+- After `exchange_after` trials each search also gets the other's best mild limits and timer (plain with window 1 and its own best window). Enqueued points count toward the trials.
 - Run both winners and the paper's protocol on the 20 test seeds in all four scenarios.
 - The report shows covered_rounds, first_dead, caught_share, the three errors and send_rate, each as mean and standard deviation. Add a Wilcoxon signed-rank test on covered_rounds, plain against hesitant.
 - State the result as it is, also when hesitation does not help. The user shows it to the professor, who decides what the paper claims.
@@ -71,5 +72,5 @@ The friend's routers missing: run the rest and name the missing rows. Never fill
 ## Files
 
 - results/<experiment>/runs.csv: one row per run with experiment, router, sending_rule, forwarding, scenario, side, seed, capped and every metric.
-- results/<experiment>/nodes_<router>_<rule>_<scenario>_<seed>.npz: x, y, node_type, sensing_range, death_round, cell_end (50 × 50). The friend's heat maps read these.
+- results/<experiment>/nodes_<router>_<rule>_<forwarding>_<scenario>_<seed>.npz: x, y, node_type, sensing_range, death_round, cell_end (50 × 50). The friend's heat maps read these.
 - docs/reports/baseline.md, hesitation_check.md, ga.md and final_tables.md: small tables, kept in git.

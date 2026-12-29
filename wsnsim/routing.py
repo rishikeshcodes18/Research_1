@@ -1,14 +1,23 @@
+import functools
+import importlib.util
 import math
+import re
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 from numba import njit
 
 from wsnsim.energy import head_receive_energy, head_send_energy, own_packet_energy
+from wsnsim.errors import RouterError
 from wsnsim.heads import NO_HEAD, choose_heads, head_limits
 from wsnsim.network import BASE_STATION, REGION_PASSES_TO
-from wsnsim.settings import Paper
+from wsnsim.settings import Paper, Settings
 
 Costs = tuple[int, float, float, float, float]
+ROUTER_NAMES = ("regions", "direct", "leach", "deec")
 
 
 def regions_router_settings(paper: Paper, side: float) -> np.ndarray:
@@ -48,6 +57,64 @@ def regions_router(
         passes_to = REGION_PASSES_TO[region[node]]
         if passes_to != BASE_STATION and heads[passes_to] != NO_HEAD:
             next_hop[node] = heads[passes_to]
+
+
+@njit(cache=True)
+def direct_router(
+    round_number: int,
+    x: np.ndarray,
+    y: np.ndarray,
+    region: np.ndarray,
+    node_type: np.ndarray,
+    battery: np.ndarray,
+    energy: np.ndarray,
+    alive: np.ndarray,
+    last_head_round: np.ndarray,
+    uniform: np.ndarray,
+    side: float,
+    router_settings: np.ndarray,
+    next_hop: np.ndarray,
+    is_head: np.ndarray,
+) -> None:
+    next_hop[:] = BASE_STATION
+    is_head[:] = False
+
+
+@functools.cache
+def load_plugin(path: Path) -> ModuleType:
+    name = "wsnsim_plugin_" + re.sub(r"\W", "_", path.as_posix())
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    writes_bytecode = not sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = not writes_bytecode
+    return module
+
+
+def load_plugin_router(path: Path, function_name: str) -> Callable:
+    resolved = path.resolve()
+    if not resolved.is_file():
+        raise RouterError(f"plug-in file not found: {resolved}, needed for {function_name}")
+    router = getattr(load_plugin(resolved), function_name, None)
+    if not callable(router):
+        raise RouterError(f"no {function_name} function in {resolved}")
+    return router
+
+
+def load_router(name: str, settings: Settings, side: float) -> tuple[Callable, np.ndarray]:
+    if name == "regions":
+        return regions_router, regions_router_settings(settings.paper, side)
+    if name == "direct":
+        return direct_router, np.empty(0)
+    if name not in ROUTER_NAMES:
+        raise RouterError(f"unknown router {name!r}, expected one of {', '.join(ROUTER_NAMES)}")
+    head_share = getattr(settings.routing, f"{name}_head_share")
+    router = load_plugin_router(settings.engine.plugin_path, f"{name}_router")
+    return router, np.array([head_share])
 
 
 @njit(cache=True)

@@ -26,7 +26,7 @@ network:
   covered_share: 0.90
 
 field:
-  source: stand_in  # stand_in or friend
+  source: friend  # stand_in or friend
   generator_path: field/generator.py
   # These six come from `baseline --tune` on the match seeds (M1.7).
   base_temperature: 28.561905016586202
@@ -89,7 +89,7 @@ limits:
 
 seeds:
   match: {first: 1, count: 20}
-  tuning: {first: 101, count: 4}
+  tuning: {first: 101, count: 12}
   test: {first: 1001, count: 20}
   check: {first: 2001, count: 40}
 
@@ -108,6 +108,7 @@ match_baseline:
 tuning:
   processes: 12
   compare_trials: 300  # first guess
+  exchange_after: 250  # first guess
   sampler_seed: 7
   ranges:
     mild_temperature: [1.5, 7.5]
@@ -123,6 +124,7 @@ tuning:
     generations: 40
     tournament: 3
     crossover_chance: 0.7
+    blend_alpha: 0.5  # first guess
     mutation_chance: 0.3
     mutation_step: 0.1
     kept_best: 2

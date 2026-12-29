@@ -5,8 +5,12 @@ from pathlib import Path
 
 import yaml
 
+from wsnsim.compare_rules import write_comparison
 from wsnsim.errors import WsnSimError
+from wsnsim.export import write_export
+from wsnsim.ga import write_ga
 from wsnsim.match_baseline import is_match, tune_field, write_baseline_report
+from wsnsim.menu import run_menu
 from wsnsim.settings import Settings, load_settings
 
 
@@ -31,6 +35,30 @@ def baseline(settings: Settings, arguments: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def compare(settings: Settings, arguments: argparse.Namespace) -> None:
+    path, report = write_comparison(settings)
+    print(report)
+    print(f"written to {path}")
+
+
+def tune(settings: Settings, arguments: argparse.Namespace) -> None:
+    path, report = write_ga(settings)
+    print(report)
+    print(f"written to {path}")
+
+
+def final(settings: Settings, arguments: argparse.Namespace) -> None:
+    tables_path, runs_path, summary = write_export(settings)
+    print(summary)
+    print(f"written to {tables_path}")
+    print(f"written to {runs_path}")
+    print(f"node files written to {runs_path.parent}")
+
+
+def menu(settings: Settings, arguments: argparse.Namespace) -> None:
+    run_menu(settings, arguments.field, input, print)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wsnsim")
     parser.add_argument("--config", type=Path, default=Path("config.yaml"))
@@ -39,6 +67,14 @@ def build_parser() -> argparse.ArgumentParser:
     match = commands.add_parser("baseline", help="our numbers next to the paper's")
     match.add_argument("--tune", action="store_true", help="search the six field values")
     match.set_defaults(run=baseline)
+    commands.add_parser("compare", help="plain rule against hesitant rule").set_defaults(
+        run=compare
+    )
+    commands.add_parser("tune", help="GA tuning").set_defaults(run=tune)
+    commands.add_parser("final", help="every final table").set_defaults(run=final)
+    chooser = commands.add_parser("menu", help="run one algorithm or compare all four")
+    chooser.add_argument("--field", choices=("match", "main"), default="match")
+    chooser.set_defaults(run=menu)
     return parser
 
 

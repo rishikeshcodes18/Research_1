@@ -13,6 +13,7 @@ from wsnsim.metrics import measure_run
 from wsnsim.network import place_nodes
 from wsnsim.results import RunRow, write_runs
 from wsnsim.routing import regions_router, regions_router_settings
+from wsnsim.sending import paper_rule
 from wsnsim.settings import SeedRange, Settings
 
 EXPERIMENT = "baseline"
@@ -40,6 +41,7 @@ def run_seed(settings: Settings, seed: int) -> RunRow:
         size,
         nodes,
         field,
+        paper_rule(paper),
         regions_router,
         regions_router_settings(paper, size.side),
         False,
