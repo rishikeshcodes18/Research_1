@@ -55,7 +55,7 @@ def new_send_memory(nodes: int, rule: SendRule, rng: np.random.Generator) -> Sen
     timer_rounds, longest_window = rule[2], rule[3]
     return (
         first_packet_rounds(nodes, timer_rounds, rng),
-        np.zeros(nodes, dtype=np.bool_),
+        np.zeros((nodes, 3), dtype=np.bool_),
         np.zeros((nodes, max(longest_window, NOISE_READINGS), 3)),
         np.zeros((nodes, 3)),
     )
@@ -107,6 +107,7 @@ def decide_sends(
     last_round, crossed_flags, history, noise_variance = memory
     v = np.empty(3)
     windows = np.empty(3, dtype=np.int64)
+    crossed = np.empty(3, dtype=np.bool_)
     for node in range(len(alive)):
         sends[node] = False
         if not alive[node]:
@@ -114,12 +115,23 @@ def decide_sends(
         history[node, (round_number - 1) % history.shape[1]] = readings[node]
         choose_windows(round_number, history[node], noise_variance[node], rule, windows)
         average_readings(history[node], round_number, windows, v)
-        crossed = v[0] >= rigid[0] or v[1] <= rigid[1] or v[2] <= rigid[2]
-        limit = crossed if repeat_while_crossed else crossed != crossed_flags[node]
+        crossed[0] = v[0] >= rigid[0]
+        crossed[1] = v[1] <= rigid[1]
+        crossed[2] = v[2] <= rigid[2]
+        if repeat_while_crossed:
+            limit = crossed[0] or crossed[1] or crossed[2]
+        else:
+            limit = (
+                crossed[0] != crossed_flags[node, 0]
+                or crossed[1] != crossed_flags[node, 1]
+                or crossed[2] != crossed_flags[node, 2]
+            )
         changed = np.any(np.abs(v - last_sent[node]) >= mild_limits)
         due = round_number - last_round[node] >= timer_rounds
         if limit or changed or due:
             sends[node] = True
             last_sent[node] = v
             last_round[node] = round_number
-            crossed_flags[node] = crossed
+            crossed_flags[node, 0] = crossed[0]
+            crossed_flags[node, 1] = crossed[1]
+            crossed_flags[node, 2] = crossed[2]

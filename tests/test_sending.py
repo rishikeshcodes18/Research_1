@@ -7,6 +7,7 @@ from wsnsim.sending import (
     SendRule,
     decide_sends,
     first_packet_rounds,
+    hesitant_rule,
     new_send_memory,
     paper_rule,
     plain_rule,
@@ -168,3 +169,73 @@ def test_dead_node_sends_nothing_and_keeps_its_memory() -> None:
 def test_timers_start_staggered() -> None:
     starts = first_packet_rounds(1000, 5, np.random.default_rng(1))
     assert sorted(set(starts.tolist())) == [-4, -3, -2, -1, 0]
+
+
+def with_wide_rule(hesitant: bool = False) -> SendRule:
+    wide = (100.0, 100.0, 100.0)
+    if hesitant:
+        rule = SETTINGS.sending.hesitant.model_copy(
+            update={"mild_limits": wide, "timer_rounds": 1000, "noise_factor": 0.0, "max_window": 1}
+        )
+        return hesitant_rule(PAPER, SETTINGS.sending.model_copy(update={"hesitant": rule}))
+    rule = SETTINGS.sending.plain.model_copy(
+        update={"mild_limits": wide, "timer_rounds": 1000, "window": 1}
+    )
+    return plain_rule(PAPER, SETTINGS.sending.model_copy(update={"plain": rule}))
+
+
+@pytest.mark.parametrize("hesitant", [False, True])
+def test_overlapping_crossings_are_not_masked(hesitant: bool) -> None:
+    readings = [
+        (30.0, 40.0, 50.0),
+        (30.0, 25.0, 50.0),
+        (30.0, 24.0, 50.0),
+        (36.0, 24.0, 50.0),
+        (36.0, 24.0, 50.0),
+        (36.0, 24.0, 25.0),
+        (36.0, 24.0, 25.0),
+    ]
+    assert send_rounds(with_wide_rule(hesitant), readings) == [2, 4, 6]
+
+
+@pytest.mark.parametrize("hesitant", [False, True])
+def test_resetting_one_flag_does_not_reset_others(hesitant: bool) -> None:
+    readings = [
+        (30.0, 40.0, 50.0),
+        (30.0, 25.0, 50.0),
+        (36.0, 25.0, 50.0),
+        (30.0, 25.0, 50.0),
+        (30.0, 25.0, 50.0),
+        (36.0, 25.0, 50.0),
+    ]
+    memory = new_send_memory(1, with_wide_rule(hesitant), np.random.default_rng(1))
+    last_sent = np.array([readings[0]])
+    sends = np.zeros(1, dtype=np.bool_)
+    fired = []
+    for number, reading in enumerate(readings, start=1):
+        decide_sends(
+            number,
+            np.array([reading]),
+            np.array([True]),
+            with_wide_rule(hesitant),
+            last_sent,
+            memory,
+            sends,
+        )
+        if sends[0]:
+            fired.append(number)
+        if number == 4:
+            assert memory[1][0].tolist() == [False, True, False]
+    assert fired == [2, 3, 4, 6]
+
+
+def test_independent_crossings_and_clean_repeatable_memory() -> None:
+    rule = with_wide_rule(False)
+    first = new_send_memory(3, rule, np.random.default_rng(7))
+    second = new_send_memory(3, rule, np.random.default_rng(7))
+    assert first[1].shape == (3, 3)
+    assert not first[1].any()
+    np.testing.assert_array_equal(first[1], second[1])
+    for reading in ((36.0, 40.0, 50.0), (30.0, 25.0, 50.0), (30.0, 40.0, 25.0)):
+        readings = [(30.0, 40.0, 50.0), reading, reading]
+        assert send_rounds(rule, readings) == [2]
